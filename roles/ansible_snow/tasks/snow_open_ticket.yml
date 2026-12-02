@@ -1,0 +1,28 @@
+---
+- name: Open a ServiceNow Incident Ticket
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    ticket_short_desc: "Automated alert: High CPU on win-2k22-demo"
+    ticket_description: "Opened automatically by Ansible Automation Platform."
+    ticket_impact: "medium"
+    ticket_urgency: "medium"
+
+  tasks:
+    - name: Create new incident in ServiceNow
+      servicenow.itsm.incident:
+        state: new
+        short_description: "{{ ticket_short_desc }}"
+        description: "{{ ticket_description }}"
+        impact: "{{ ticket_impact }}"
+        urgency: "{{ ticket_urgency }}"
+        caller: "admin"
+      register: created_incident
+
+    - name: Display created ticket number and sys_id
+      ansible.builtin.debug:
+        msg:
+          - "Created Ticket : {{ created_incident.record.number }}"
+          - "Sys ID         : {{ created_incident.record.sys_id }}"
+          - "State          : {{ created_incident.record.state }}"

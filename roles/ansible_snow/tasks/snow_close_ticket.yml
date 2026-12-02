@@ -1,0 +1,22 @@
+---
+- name: Resolve and Close a ServiceNow Incident Ticket
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    ticket_number: "INC0010001"
+    resolution_code: "Solved (Permanently)"
+    resolution_notes: "Issue resolved automatically via Ansible Automation Platform."
+
+  tasks:
+    - name: Close incident in ServiceNow
+      servicenow.itsm.incident:
+        number: "{{ ticket_number }}"
+        state: closed
+        close_code: "{{ resolution_code }}"
+        close_notes: "{{ resolution_notes }}"
+      register: closed_incident
+
+    - name: Confirm ticket closure
+      ansible.builtin.debug:
+        msg: "Closed {{ closed_incident.record.number }} -> State: {{ closed_incident.record.state }}"

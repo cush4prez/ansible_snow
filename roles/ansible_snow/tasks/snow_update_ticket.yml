@@ -1,0 +1,20 @@
+---
+- name: Update a ServiceNow Incident Ticket
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    ticket_number: "INC0010001"
+    work_note_text: "AAP remediation playbook executed. Verifying service health."
+
+  tasks:
+    - name: Move ticket to In Progress and add work notes
+      servicenow.itsm.incident:
+        number: "{{ ticket_number }}"
+        state: in_progress
+        work_notes: "{{ work_note_text }}"
+      register: updated_incident
+
+    - name: Confirm ticket update
+      ansible.builtin.debug:
+        msg: "Updated {{ updated_incident.record.number }} -> State: {{ updated_incident.record.state }}"

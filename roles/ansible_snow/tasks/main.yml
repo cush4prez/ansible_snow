@@ -1,0 +1,9 @@
+---
+- name: Validate requested ServiceNow action
+  ansible.builtin.assert:
+    that:
+      - ansible_snow_action | lower in ['open', 'update', 'close']
+    fail_msg: "Invalid ansible_snow_action '{{ ansible_snow_action }}'. Must be open, update, or close."
+
+- name: Execute requested ServiceNow ticket operation
+  ansible.builtin.include_tasks: "{{ ansible_snow_action | lower }}_ticket.yml"

@@ -1,0 +1,16 @@
+---
+# Default variables for ansible_snow role
+ansible_snow_action: "open"   # Options: open, update, close
+
+# Ticket details (open)
+ansible_snow_short_desc: "Automated incident created by Ansible Automation Platform"
+ansible_snow_description: "Opened automatically via AAP workflow."
+ansible_snow_impact: "medium"
+ansible_snow_urgency: "medium"
+ansible_snow_caller: "admin"
+
+# Ticket details (update / close)
+ansible_snow_ticket_number: ""
+ansible_snow_work_notes: "Updated automatically via Ansible Automation Platform."
+ansible_snow_close_code: "Solved (Permanently)"
+ansible_snow_close_notes: "Resolved and closed automatically via Ansible Automation Platform."
