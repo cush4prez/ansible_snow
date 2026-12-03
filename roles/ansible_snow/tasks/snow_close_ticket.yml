@@ -1,18 +1,19 @@
 ---
-- name: Ensure ticket number is provided before closing
+- name: Ensure ticket number is provided before resolving
   ansible.builtin.assert:
     that:
       - (ansible_snow_ticket_number | default('') | trim | length) > 0
-    fail_msg: "ansible_snow_ticket_number is required to close a ticket."
+    fail_msg: "ansible_snow_ticket_number is required to resolve a ticket."
 
-- name: Close incident in ServiceNow
+- name: Resolve incident in ServiceNow
   servicenow.itsm.incident:
     number: "{{ ansible_snow_ticket_number | trim }}"
-    state: closed
-    close_code: "{{ ansible_snow_close_code | default('Solved (Permanently)') }}"
+    state: resolved
     close_notes: "{{ ansible_snow_close_notes | default('Issue resolved automatically via Ansible Automation Platform.') }}"
-  register: closed_incident
+    other:
+      close_code: "{{ ansible_snow_close_code | default('Solution provided') }}"
+  register: resolved_incident
 
-- name: Confirm ticket closure
+- name: Confirm ticket resolution
   ansible.builtin.debug:
-    msg: "Closed {{ closed_incident.record.number }} -> State: {{ closed_incident.record.state }}"
+    msg: "Resolved {{ resolved_incident.record.number }} -> State: {{ resolved_incident.record.state }}"
