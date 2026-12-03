@@ -9,9 +9,8 @@
   servicenow.itsm.incident:
     number: "{{ ansible_snow_ticket_number | trim }}"
     state: resolved
+    close_code: "{{ ansible_snow_close_code | default('Solution provided') }}"
     close_notes: "{{ ansible_snow_close_notes | default('Issue resolved automatically via Ansible Automation Platform.') }}"
-    other:
-      close_code: "{{ ansible_snow_close_code | default('Solution provided') }}"
   register: resolved_incident
 
 - name: Confirm ticket resolution
