@@ -9,7 +9,8 @@
   servicenow.itsm.incident:
     number: "{{ ansible_snow_ticket_number | trim }}"
     state: in_progress
-    work_notes: "{{ ansible_snow_work_notes | default('Updated automatically via Ansible Automation Platform.') }}"
+    other:
+      work_notes: "{{ ansible_snow_work_notes | default('Updated automatically via Ansible Automation Platform.') }}"
   register: updated_incident
 
 - name: Confirm ticket update
