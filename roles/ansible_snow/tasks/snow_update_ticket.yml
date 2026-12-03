@@ -1,20 +1,17 @@
 ---
-- name: Update a ServiceNow Incident Ticket
-  hosts: localhost
-  gather_facts: false
+- name: Ensure ticket number is provided before updating
+  ansible.builtin.assert:
+    that:
+      - (ansible_snow_ticket_number | default('') | trim | length) > 0
+    fail_msg: "ansible_snow_ticket_number is required to update a ticket."
 
-  vars:
-    ticket_number: "INC0010001"
-    work_note_text: "AAP remediation playbook executed. Verifying service health."
+- name: Move ticket to In Progress and add work notes
+  servicenow.itsm.incident:
+    number: "{{ ansible_snow_ticket_number | trim }}"
+    state: in_progress
+    work_notes: "{{ ansible_snow_work_notes | default('Updated automatically via Ansible Automation Platform.') }}"
+  register: updated_incident
 
-  tasks:
-    - name: Move ticket to In Progress and add work notes
-      servicenow.itsm.incident:
-        number: "{{ ticket_number }}"
-        state: in_progress
-        work_notes: "{{ work_note_text }}"
-      register: updated_incident
-
-    - name: Confirm ticket update
-      ansible.builtin.debug:
-        msg: "Updated {{ updated_incident.record.number }} -> State: {{ updated_incident.record.state }}"
+- name: Confirm ticket update
+  ansible.builtin.debug:
+    msg: "Updated {{ updated_incident.record.number }} -> State: {{ updated_incident.record.state }}"

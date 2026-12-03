@@ -1,28 +1,23 @@
 ---
-- name: Open a ServiceNow Incident Ticket
-  hosts: localhost
-  gather_facts: false
+- name: Create new incident in ServiceNow
+  servicenow.itsm.incident:
+    state: new
+    short_description: "{{ ansible_snow_short_desc | default('Automated incident created by AAP') }}"
+    description: "{{ ansible_snow_description | default('Opened automatically via Ansible Automation Platform.') }}"
+    impact: "{{ ansible_snow_impact | default('medium') }}"
+    urgency: "{{ ansible_snow_urgency | default('medium') }}"
+    caller: "{{ ansible_snow_caller | default('admin') }}"
+  register: created_incident
 
-  vars:
-    ticket_short_desc: "Automated alert: High CPU on win-2k22-demo"
-    ticket_description: "Opened automatically by Ansible Automation Platform."
-    ticket_impact: "medium"
-    ticket_urgency: "medium"
+- name: Publish ticket number for downstream workflow jobs
+  ansible.builtin.set_stats:
+    data:
+      ansible_snow_ticket_number: "{{ created_incident.record.number }}"
+      ansible_snow_ticket_sys_id: "{{ created_incident.record.sys_id }}"
 
-  tasks:
-    - name: Create new incident in ServiceNow
-      servicenow.itsm.incident:
-        state: new
-        short_description: "{{ ticket_short_desc }}"
-        description: "{{ ticket_description }}"
-        impact: "{{ ticket_impact }}"
-        urgency: "{{ ticket_urgency }}"
-        caller: "admin"
-      register: created_incident
-
-    - name: Display created ticket number and sys_id
-      ansible.builtin.debug:
-        msg:
-          - "Created Ticket : {{ created_incident.record.number }}"
-          - "Sys ID         : {{ created_incident.record.sys_id }}"
-          - "State          : {{ created_incident.record.state }}"
+- name: Display created ticket details
+  ansible.builtin.debug:
+    msg:
+      - "Created Ticket : {{ created_incident.record.number }}"
+      - "Sys ID         : {{ created_incident.record.sys_id }}"
+      - "State          : {{ created_incident.record.state }}"

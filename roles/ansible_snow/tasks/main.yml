@@ -6,4 +6,4 @@
     fail_msg: "Invalid ansible_snow_action '{{ ansible_snow_action }}'. Must be open, update, or close."
 
 - name: Execute requested ServiceNow ticket operation
-  ansible.builtin.include_tasks: "{{ ansible_snow_action | lower }}_ticket.yml"
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/snow_{{ ansible_snow_action | lower }}_ticket.yml"
