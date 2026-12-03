@@ -1,0 +1,51 @@
+---
+- name: Ensure ticket number is provided before attaching file
+  ansible.builtin.assert:
+    that:
+      - (ansible_snow_ticket_number | default('') | trim | length) > 0
+    fail_msg: "ansible_snow_ticket_number is required to attach a file to a ticket."
+
+- name: Ensure either a file path or base64 content is provided
+  ansible.builtin.assert:
+    that:
+      - >-
+        (ansible_snow_attachment_path | default('') | trim | length) > 0 or
+        (ansible_snow_attachment_b64 | default('') | trim | length) > 0
+    fail_msg: "Provide either ansible_snow_attachment_path or ansible_snow_attachment_b64."
+
+- name: Materialize base64 attachment content to temporary file when passed via set_stats
+  when: (ansible_snow_attachment_b64 | default('') | trim | length) > 0
+  block:
+    - name: Set temporary attachment file path
+      ansible.builtin.set_fact:
+        _snow_resolved_attachment_path: "/tmp/{{ ansible_snow_attachment_filename | default('stig_report.html') }}"
+
+    - name: Write decoded attachment to local runner filesystem
+      ansible.builtin.copy:
+        content: "{{ ansible_snow_attachment_b64 | b64decode }}"
+        dest: "{{ _snow_resolved_attachment_path }}"
+        mode: '0600'
+
+- name: Use direct attachment path when provided
+  ansible.builtin.set_fact:
+    _snow_resolved_attachment_path: "{{ ansible_snow_attachment_path | trim }}"
+  when: (ansible_snow_attachment_b64 | default('') | trim | length) == 0
+
+- name: Upload attachment to ServiceNow incident
+  servicenow.itsm.incident:
+    number: "{{ ansible_snow_ticket_number | trim }}"
+    attachments:
+      - path: "{{ _snow_resolved_attachment_path }}"
+        name: "{{ ansible_snow_attachment_filename | default(_snow_resolved_attachment_path | basename) }}"
+        type: "{{ ansible_snow_attachment_type | default('text/html') }}"
+  register: attached_incident
+
+- name: Remove temporary decoded attachment file
+  ansible.builtin.file:
+    path: "{{ _snow_resolved_attachment_path }}"
+    state: absent
+  when: (ansible_snow_attachment_b64 | default('') | trim | length) > 0
+
+- name: Confirm attachment upload
+  ansible.builtin.debug:
+    msg: "Attached {{ ansible_snow_attachment_filename | default(_snow_resolved_attachment_path | basename) }} to {{ attached_incident.record.number }}"
