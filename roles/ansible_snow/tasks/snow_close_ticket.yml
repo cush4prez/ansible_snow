@@ -1,22 +1,18 @@
 ---
-- name: Resolve and Close a ServiceNow Incident Ticket
-  hosts: localhost
-  gather_facts: false
+- name: Ensure ticket number is provided before closing
+  ansible.builtin.assert:
+    that:
+      - (ansible_snow_ticket_number | default('') | trim | length) > 0
+    fail_msg: "ansible_snow_ticket_number is required to close a ticket."
 
-  vars:
-    ticket_number: "INC0010001"
-    resolution_code: "Solved (Permanently)"
-    resolution_notes: "Issue resolved automatically via Ansible Automation Platform."
+- name: Close incident in ServiceNow
+  servicenow.itsm.incident:
+    number: "{{ ansible_snow_ticket_number | trim }}"
+    state: closed
+    close_code: "{{ ansible_snow_close_code | default('Solved (Permanently)') }}"
+    close_notes: "{{ ansible_snow_close_notes | default('Issue resolved automatically via Ansible Automation Platform.') }}"
+  register: closed_incident
 
-  tasks:
-    - name: Close incident in ServiceNow
-      servicenow.itsm.incident:
-        number: "{{ ticket_number }}"
-        state: closed
-        close_code: "{{ resolution_code }}"
-        close_notes: "{{ resolution_notes }}"
-      register: closed_incident
-
-    - name: Confirm ticket closure
-      ansible.builtin.debug:
-        msg: "Closed {{ closed_incident.record.number }} -> State: {{ closed_incident.record.state }}"
+- name: Confirm ticket closure
+  ansible.builtin.debug:
+    msg: "Closed {{ closed_incident.record.number }} -> State: {{ closed_incident.record.state }}"
