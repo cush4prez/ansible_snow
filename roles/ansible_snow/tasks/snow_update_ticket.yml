@@ -5,10 +5,25 @@
       - (ansible_snow_ticket_number | default('') | trim | length) > 0
     fail_msg: "ansible_snow_ticket_number is required to update a ticket."
 
-- name: Move ticket to In Progress and add work notes
+- name: Validate requested ServiceNow incident state
+  ansible.builtin.assert:
+    that:
+      - (ansible_snow_state | default('in_progress') | lower) in ['new', 'in_progress', 'on_hold', 'resolved', 'closed', 'canceled']
+    fail_msg: >-
+      Invalid ansible_snow_state '{{ ansible_snow_state }}'.
+      Must be one of: new, in_progress, on_hold, resolved, closed, canceled.
+
+- name: Normalize target state
+  ansible.builtin.set_fact:
+    _snow_target_state: "{{ ansible_snow_state | default('in_progress') | lower }}"
+
+- name: Update incident in ServiceNow
   servicenow.itsm.incident:
     number: "{{ ansible_snow_ticket_number | trim }}"
-    state: in_progress
+    state: "{{ _snow_target_state }}"
+    hold_reason: "{{ (ansible_snow_hold_reason | default('awaiting_caller')) if _snow_target_state == 'on_hold' else omit }}"
+    close_code: "{{ (ansible_snow_close_code | default('Solution provided')) if _snow_target_state in ['resolved', 'closed', 'canceled'] else omit }}"
+    close_notes: "{{ (ansible_snow_close_notes | default(ansible_snow_work_notes | default('Updated automatically via Ansible Automation Platform.'))) if _snow_target_state in ['resolved', 'closed', 'canceled'] else omit }}"
     other:
       work_notes: "{{ ansible_snow_work_notes | default('Updated automatically via Ansible Automation Platform.') }}"
   register: updated_incident
