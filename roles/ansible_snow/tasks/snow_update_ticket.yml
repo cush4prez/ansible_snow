@@ -10,7 +10,7 @@
     that:
       - (ansible_snow_state | default('in_progress') | lower) in ['new', 'in_progress', 'on_hold', 'resolved', 'closed', 'canceled']
     fail_msg: >-
-      Invalid ansible_snow_state '{{ ansible_snow_state }}'.
+      Invalid ansible_snow_state '{{ ansible_snow_state | default('in_progress') }}'.
       Must be one of: new, in_progress, on_hold, resolved, closed, canceled.
 
 - name: Normalize target state
