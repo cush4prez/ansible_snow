@@ -1,23 +1,30 @@
 ---
 - name: Create new incident in ServiceNow
   servicenow.itsm.incident:
-    state: new
+    state: "{{ ansible_snow_state | default('new') }}"
     short_description: "{{ ansible_snow_short_desc | default('Automated incident created by AAP') }}"
     description: "{{ ansible_snow_description | default('Opened automatically via Ansible Automation Platform.') }}"
     impact: "{{ ansible_snow_impact | default('medium') }}"
     urgency: "{{ ansible_snow_urgency | default('medium') }}"
     caller: "{{ ansible_snow_caller | default('admin') }}"
+    assignee: "{{ (ansible_snow_assignee | trim) if (ansible_snow_assignee | default('') | trim | length) > 0 else omit }}"
+    assignment_group: "{{ (ansible_snow_assignment_group | trim) if (ansible_snow_assignment_group | default('') | trim | length) > 0 else omit }}"
+    other:
+      work_notes: "{{ ansible_snow_work_notes | default(omit) }}"
   register: created_incident
 
 - name: Publish ticket number for downstream workflow jobs
   ansible.builtin.set_stats:
+    per_host: false
     data:
       ansible_snow_ticket_number: "{{ created_incident.record.number }}"
       ansible_snow_ticket_sys_id: "{{ created_incident.record.sys_id }}"
+      ansible_snow_failure_handled: true
 
 - name: Display created ticket details
   ansible.builtin.debug:
     msg:
-      - "Created Ticket : {{ created_incident.record.number }}"
-      - "Sys ID         : {{ created_incident.record.sys_id }}"
-      - "State          : {{ created_incident.record.state }}"
+      - "Created Ticket   : {{ created_incident.record.number }}"
+      - "Assigned To      : {{ created_incident.record.assigned_to | default('Unassigned') }}"
+      - "Assignment Group : {{ created_incident.record.assignment_group | default('None') }}"
+      - "State            : {{ created_incident.record.state }}"
