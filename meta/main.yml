@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: ansible_snow
+  author: cush4prez
+  description: ServiceNow incident lifecycle management role for AAP
+  license: MIT
+  min_ansible_version: "2.12"
+  platforms:
+    - name: EL
+      versions:
+        - all
+    - name: Windows
+      versions:
+        - all
+
+dependencies: []
